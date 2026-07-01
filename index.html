@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="日圓計算機">
+<title>日圓 → 港幣 計算機</title>
+<style>
+  :root {
+    --bg: #f4f3ef;
+    --card: #ffffff;
+    --border: #e2e0d8;
+    --text: #1c1c1a;
+    --text-muted: #6b6a63;
+    --accent: #b5501e;
+    --accent-bg: #faece2;
+    --profit: #0f6e56;
+    --profit-bg: #e1f5ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171715;
+      --card: #232320;
+      --border: #34342f;
+      --text: #f1efe8;
+      --text-muted: #a3a199;
+      --accent: #f0997b;
+      --accent-bg: #3a2318;
+      --profit: #5dcaa5;
+      --profit-bg: #0c2b23;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Helvetica Neue", sans-serif;
+    padding: 20px 16px 40px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 600;
+    margin: 8px 0 20px;
+    text-align: center;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  input[type="number"] {
+    width: 100%;
+    font-size: 22px;
+    font-weight: 600;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+  }
+  .row > div {
+    flex: 1;
+  }
+  .field {
+    margin-bottom: 14px;
+  }
+  .field:last-child {
+    margin-bottom: 0;
+  }
+  .results {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .result-box {
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .result-box.neutral {
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .result-box.accent {
+    background: var(--accent-bg);
+  }
+  .result-box.profit {
+    background: var(--profit-bg);
+  }
+  .result-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .result-box.accent .result-label { color: var(--accent); opacity: 0.85; }
+  .result-box.profit .result-label { color: var(--profit); opacity: 0.85; }
+  .result-value {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .result-box.accent .result-value { color: var(--accent); }
+  .result-box.profit .result-value { color: var(--profit); }
+  .note {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 18px;
+    line-height: 1.6;
+  }
+  .quick-rates {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .quick-rates button {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+  }
+  .quick-rates button:active {
+    opacity: 0.6;
+  }
+</style>
+</head>
+<body>
+
+<h1>日圓 → 港幣 計算機</h1>
+
+<div class="card">
+  <div class="field">
+    <label>商品日圓價（円）</label>
+    <input type="number" id="jpy" inputmode="decimal" value="3000">
+  </div>
+
+  <div class="row field">
+    <div>
+      <label>匯率（1円 = ? 港幣）</label>
+      <input type="number" id="rate" inputmode="decimal" step="0.001" value="0.052">
+    </div>
+    <div>
+      <label>利潤（%）</label>
+      <input type="number" id="margin" inputmode="decimal" value="30">
+    </div>
+  </div>
+
+  <div class="field">
+    <label>額外手續費／運費（港幣，每件）</label>
+    <input type="number" id="fee" inputmode="decimal" value="0">
+  </div>
+
+  <div class="quick-rates">
+    <button onclick="setRate(0.050)">0.050</button>
+    <button onclick="setRate(0.052)">0.052</button>
+    <button onclick="setRate(0.054)">0.054</button>
+    <button onclick="setRate(0.056)">0.056</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="results">
+    <div class="result-box neutral">
+      <div class="result-label">成本（港幣）</div>
+      <div class="result-value" id="out-cost">$0</div>
+    </div>
+    <div class="result-box accent">
+      <div class="result-label">建議售價</div>
+      <div class="result-value" id="out-price">$0</div>
+    </div>
+    <div class="result-box profit">
+      <div class="result-label">每件利潤</div>
+      <div class="result-value" id="out-profit">$0</div>
+    </div>
+    <div class="result-box neutral">
+      <div class="result-label">利潤率</div>
+      <div class="result-value" id="out-marginpct">0%</div>
+    </div>
+  </div>
+</div>
+
+<p class="note">
+  匯率同利潤設定會自動記住，下次打開唔使再打。<br>
+  出發前記得對返即日銀行／找換店牌價再調整。
+</p>
+
+<script>
+  const ids = ['jpy','rate','margin','fee'];
+  const STORAGE_KEY = 'jpy_hkd_calc_v1';
+
+  function saveState() {
+    const state = {};
+    ids.forEach(id => state[id] = document.getElementById(id).value);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const state = JSON.parse(raw);
+      ids.forEach(id => {
+        if (state[id] !== undefined) document.getElementById(id).value = state[id];
+      });
+    } catch(e) {}
+  }
+
+  function setRate(v) {
+    document.getElementById('rate').value = v;
+    calc();
+  }
+
+  function calc() {
+    const jpy = parseFloat(document.getElementById('jpy').value) || 0;
+    const rate = parseFloat(document.getElementById('rate').value) || 0;
+    const margin = parseFloat(document.getElementById('margin').value) || 0;
+    const fee = parseFloat(document.getElementById('fee').value) || 0;
+
+    const cost = jpy * rate + fee;
+    const price = cost * (1 + margin / 100);
+    const profit = price - cost;
+
+    document.getElementById('out-cost').textContent = '$' + cost.toFixed(1);
+    document.getElementById('out-price').textContent = '$' + price.toFixed(1);
+    document.getElementById('out-profit').textContent = '$' + profit.toFixed(1);
+    document.getElementById('out-marginpct').textContent = margin.toFixed(0) + '%';
+
+    saveState();
+  }
+
+  ids.forEach(id => {
+    document.getElementById(id).addEventListener('input', calc);
+  });
+
+  loadState();
+  calc();
+</script>
+
+</body>
+</html>
